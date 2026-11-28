@@ -62,7 +62,7 @@
 
 ## 数据
 
-存储于 `plugin_data/astrbot_plugin_gay/gay_data.json`（按日期 + 群 + 目标保存，含浓度/等级/评语/连续天数）。文件损坏时自动重置，不影响运行。
+通过 `StarTools.get_data_dir()` 存储于 `data/plugin_data/astrbot_plugin_gay/gay_data.json`（按日期 + 群 + 目标保存，含浓度/等级/评语/连续天数）。文件损坏时自动重置，不影响运行。
 
 ## 输出示例
 
