@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """astrbot_plugin_gay 纯函数单元测试（不依赖 AstrBot 运行时）。"""
 
 import os
@@ -7,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from astrbot_plugin_gay.main import (  # noqa: E402
+from astrbot_plugin_gay.main import (
     GAY_LEVELS,
     KNOWLEDGE,
     STREAK_TITLES,
@@ -40,7 +39,7 @@ class TestHashPercent(unittest.TestCase):
 
 class TestLevels(unittest.TestCase):
     def test_all_scores_have_level(self):
-        for score in range(0, 101):
+        for score in range(101):
             name, comments = GayPlugin.level_for(score)
             self.assertTrue(name)
             self.assertTrue(comments)
@@ -117,7 +116,9 @@ class TestCpScore(unittest.TestCase):
         )
 
     def test_days_differ(self):
-        scores = {GayPlugin.cp_score("a", "b", f"2026-01-{d:02d}") for d in range(1, 15)}
+        scores = {
+            GayPlugin.cp_score("a", "b", f"2026-01-{d:02d}") for d in range(1, 15)
+        }
         self.assertGreater(len(scores), 3)
 
 

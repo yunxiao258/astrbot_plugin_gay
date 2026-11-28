@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """AstrBot GAY 浓度检测插件：娱乐向群聊整活
 
 功能：
@@ -21,9 +20,9 @@ from datetime import datetime, timedelta
 
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.all import MessageEventResult
-from astrbot.api.event import filter, AstrMessageEvent
+from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.message_components import Plain
-from astrbot.api.star import Context, Star, StarTools, register
+from astrbot.api.star import Context, Star, StarTools
 
 PLUGIN_NAME = "astrbot_plugin_gay"
 PLUGIN_AUTHOR = "云晓"
@@ -33,47 +32,75 @@ try:
 except ImportError:
     from hub_bridge import HUB_PROTOCOL_VERSION, emit_hub_event
 
-PLUGIN_VERSION = "1.2.1"
+PLUGIN_VERSION = "1.2.2"
 
 # ==================== 内容库 ====================
 
 # 浓度等级：（分数下限, 等级名, 评语列表）；按分数从高到低匹配
 GAY_LEVELS = [
-    (100, "天选 Gay 王", [
-        "万中无一的绝世天资，全群的骄傲！",
-        "浓度爆表！这不是检测，是认证仪式。",
-        "传说中的人物竟然就在本群！",
-    ]),
-    (90, "Gay 中之光", [
-        "这浓度已经不需要隐藏了，闪闪发光。",
-        "彩虹在你头顶盘旋，光芒万丈。",
-        "建议直接出道，浓度即实力。",
-    ]),
-    (70, "弯道超车", [
-        "老司机都追不上你的弯道。",
-        "方向盘已经焊死在弯道上了。",
-        "这条路你走得又稳又快。",
-    ]),
-    (50, "深藏不露", [
-        "表面风平浪静，内心波澜壮阔。",
-        "一半海水一半火焰，谜一样的存在。",
-        "平时不显山不露水，一测吓一跳。",
-    ]),
-    (30, "略有潜力", [
-        "潜力股，值得长期观察。",
-        "万事皆有可能，未来可期。",
-        "种子选手，好好培养。",
-    ]),
-    (10, "直男认证", [
-        "浓度合格，直男证书已邮寄到家。",
-        "稳得很，兄弟情谊纯度 99%。",
-        "放心，你就是普通兄弟。",
-    ]),
-    (0, "钢铁直男", [
-        "浓度低到仪器差点报错，钢铁认证！",
-        "直得能当标尺用，佩服佩服。",
-        "检测建议：本机已无检测必要。",
-    ]),
+    (
+        100,
+        "天选 Gay 王",
+        [
+            "万中无一的绝世天资，全群的骄傲！",
+            "浓度爆表！这不是检测，是认证仪式。",
+            "传说中的人物竟然就在本群！",
+        ],
+    ),
+    (
+        90,
+        "Gay 中之光",
+        [
+            "这浓度已经不需要隐藏了，闪闪发光。",
+            "彩虹在你头顶盘旋，光芒万丈。",
+            "建议直接出道，浓度即实力。",
+        ],
+    ),
+    (
+        70,
+        "弯道超车",
+        [
+            "老司机都追不上你的弯道。",
+            "方向盘已经焊死在弯道上了。",
+            "这条路你走得又稳又快。",
+        ],
+    ),
+    (
+        50,
+        "深藏不露",
+        [
+            "表面风平浪静，内心波澜壮阔。",
+            "一半海水一半火焰，谜一样的存在。",
+            "平时不显山不露水，一测吓一跳。",
+        ],
+    ),
+    (
+        30,
+        "略有潜力",
+        [
+            "潜力股，值得长期观察。",
+            "万事皆有可能，未来可期。",
+            "种子选手，好好培养。",
+        ],
+    ),
+    (
+        10,
+        "直男认证",
+        [
+            "浓度合格，直男证书已邮寄到家。",
+            "稳得很，兄弟情谊纯度 99%。",
+            "放心，你就是普通兄弟。",
+        ],
+    ),
+    (
+        0,
+        "钢铁直男",
+        [
+            "浓度低到仪器差点报错，钢铁认证！",
+            "直得能当标尺用，佩服佩服。",
+            "检测建议：本机已无检测必要。",
+        ],
+    ),
 ]
 
 # 连续检测称号：（天数下限, 称号）；从高到低匹配
@@ -113,16 +140,17 @@ HELP_TEXT = (
 )
 
 # 指令参数解析正则
-_GAY_RE = re.compile(r"^[\\/／]?\s*gay\s*(.*)$", re.IGNORECASE | re.S)
-_CP_RE = re.compile(r"^[\\/／]?\s*cp\s+(.*)$", re.IGNORECASE | re.S)
+_GAY_RE = re.compile(r"^[\\/／]?\s*gay\s*(.*)$", re.IGNORECASE | re.DOTALL)
+_CP_RE = re.compile(r"^[\\/／]?\s*cp\s+(.*)$", re.IGNORECASE | re.DOTALL)
 
 
-@register(PLUGIN_NAME, PLUGIN_AUTHOR, PLUGIN_DESC, PLUGIN_VERSION)
 class GayPlugin(Star):
     HUB_PROTOCOL_VERSION = HUB_PROTOCOL_VERSION
     """GAY 浓度检测：每人每日一次固定，含 Gay 王榜 / CP 配对 / 连续称号 / 科普"""
 
-    def __init__(self, context: Context, config: AstrBotConfig = None, data_dir: str = None):
+    def __init__(
+        self, context: Context, config: AstrBotConfig = None, data_dir: str = None
+    ):
         super().__init__(context)
         self.config = config or {}
         # 数据目录：优先使用 AstrBot 官方 StarTools.get_data_dir()，测试可注入临时目录
@@ -130,10 +158,14 @@ class GayPlugin(Star):
             self.data_dir = os.path.abspath(data_dir)
         else:
             try:
-                self.data_dir = os.path.abspath(str(StarTools.get_data_dir(PLUGIN_NAME)))
+                self.data_dir = os.path.abspath(
+                    str(StarTools.get_data_dir(PLUGIN_NAME))
+                )
             except Exception:
                 self.data_dir = os.path.join(
-                    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                    os.path.dirname(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                    ),
                     "plugin_data",
                     PLUGIN_NAME,
                 )
@@ -143,12 +175,19 @@ class GayPlugin(Star):
                 "plugin_data",
                 PLUGIN_NAME,
             )
-            if os.path.isdir(_legacy_dir) and os.path.abspath(_legacy_dir) != self.data_dir:
+            if (
+                os.path.isdir(_legacy_dir)
+                and os.path.abspath(_legacy_dir) != self.data_dir
+            ):
                 import shutil
+
                 os.makedirs(self.data_dir, exist_ok=True)
                 try:
                     for _fn in os.listdir(_legacy_dir):
-                        _sp, _dp = os.path.join(_legacy_dir, _fn), os.path.join(self.data_dir, _fn)
+                        _sp, _dp = (
+                            os.path.join(_legacy_dir, _fn),
+                            os.path.join(self.data_dir, _fn),
+                        )
                         if os.path.isfile(_sp) and not os.path.exists(_dp):
                             shutil.copy2(_sp, _dp)
                 except Exception:
@@ -221,7 +260,9 @@ class GayPlugin(Star):
     def cp_score(a: str, b: str, date: str) -> int:
         """CP 契合度（40~100）：按双方标识 + 日期哈希，顺序无关"""
         pair = sorted([str(a or "A"), str(b or "B")])
-        digest = int(hashlib.md5(f"{date}|{pair[0]}|{pair[1]}".encode("utf-8")).hexdigest(), 16)
+        digest = int(
+            hashlib.md5(f"{date}|{pair[0]}|{pair[1]}".encode()).hexdigest(), 16
+        )
         return 40 + digest % 61
 
     @classmethod
@@ -296,6 +337,7 @@ class GayPlugin(Star):
         """
         try:
             from astrbot.api.message_components import At
+
             for comp in event.get_messages() or []:
                 if isinstance(comp, At):
                     qq = str(getattr(comp, "qq", "") or "").strip()
@@ -336,8 +378,13 @@ class GayPlugin(Star):
 
     # ==================== 核心检测逻辑 ====================
 
-    def _get_result(self, event: AstrMessageEvent, target_key: str, target_name: str,
-                    is_self_check: bool = False) -> dict:
+    def _get_result(
+        self,
+        event: AstrMessageEvent,
+        target_key: str,
+        target_name: str,
+        is_self_check: bool = False,
+    ) -> dict:
         """获取（或生成并持久化）目标的今日检测结果。
 
         streak 以被检测目标的记录为准连续推算。
@@ -422,8 +469,10 @@ class GayPlugin(Star):
             )
         rows.sort(key=lambda r: -r[0])
         medals = ["🥇", "🥈", "🥉"]
-        lines = [f"🏆 今日 Gay 王榜 · {today}（共 {len(rows)} 人上榜）",
-                 "━━━━━━━━━━━━━━━━━━━━━━"]
+        lines = [
+            f"🏆 今日 Gay 王榜 · {today}（共 {len(rows)} 人上榜）",
+            "━━━━━━━━━━━━━━━━━━━━━━",
+        ]
         for i, (percent, name, level) in enumerate(rows[:10]):
             icon = medals[i] if i < 3 else f"{i + 1}."
             display = name if len(name) <= 12 else name[:11] + "…"
@@ -464,11 +513,21 @@ class GayPlugin(Star):
                 else:
                     return self._send_text(event, "❌ 用法: /gay @对方 或 /gay 名字")
             record = self._get_result(event, target_key, target_name)
-            emit_hub_event(PLUGIN_NAME, "gay.tested", {"user_id": str(event.get_sender_id() or ""), "nickname": self._sender_name(event), "group_id": self._group_id(event), "percent": record.get("percent", 0)}, self.context)
+            emit_hub_event(
+                PLUGIN_NAME,
+                "gay.tested",
+                {
+                    "user_id": str(event.get_sender_id() or ""),
+                    "nickname": self._sender_name(event),
+                    "group_id": self._group_id(event),
+                    "percent": record.get("percent", 0),
+                },
+                self.context,
+            )
             return self._send_text(event, self.format_detect(record))
         except Exception as e:
             logger.error(f"【{PLUGIN_NAME}】浓度检测失败: {e}")
-            return self._send_text(event, f"❌ 检测失败: {str(e)}")
+            return self._send_text(event, f"❌ 检测失败: {e!s}")
 
     @filter.command("gay榜", alias={"gay王榜"}, priority=200)
     async def cmd_leaderboard(self, event: AstrMessageEvent) -> MessageEventResult:
@@ -477,7 +536,7 @@ class GayPlugin(Star):
             return self._send_text(event, self.leaderboard_text(event))
         except Exception as e:
             logger.error(f"【{PLUGIN_NAME}】榜单查询失败: {e}")
-            return self._send_text(event, f"❌ 榜单生成失败: {str(e)}")
+            return self._send_text(event, f"❌ 榜单生成失败: {e!s}")
 
     @filter.command("cp", priority=200)
     async def cmd_cp(self, event: AstrMessageEvent) -> MessageEventResult:
@@ -491,6 +550,7 @@ class GayPlugin(Star):
             # 依次提取消息中的所有 @（最多取两个）；显示名字段为 At.name
             try:
                 from astrbot.api.message_components import At
+
                 for comp in event.get_messages() or []:
                     if isinstance(comp, At):
                         qq = str(getattr(comp, "qq", "") or "").strip()
@@ -509,32 +569,41 @@ class GayPlugin(Star):
 
             # 不足两个则从文本参数补齐
             if len(names) < 2 and rest:
-                parts = [x.strip() for x in re.split(r"[\s,，&＋+]+", rest) if x.strip()]
+                parts = [
+                    x.strip() for x in re.split(r"[\s,，&＋+]+", rest) if x.strip()
+                ]
                 for part in parts:
                     if len(names) >= 2:
                         break
                     names.append((f"name:{part}", part))
 
             if len(names) < 2:
-                return self._send_text(event, "❌ 用法: /cp @A @B 或 /cp A B\n例如: /cp 小明 小红")
+                return self._send_text(
+                    event, "❌ 用法: /cp @A @B 或 /cp A B\n例如: /cp 小明 小红"
+                )
 
             today = datetime.now().strftime("%Y-%m-%d")
             score = self.cp_score(names[0][0], names[1][0], today)
             couple = self.couple_name(names[0][1], names[1][1])
             level = self.cp_level(score)
             hearts = "💗" * max(1, round(score / 20))
-            return self._send_text(event, "\n".join([
-                "💕 CP 配对结果",
-                "━━━━━━━━━━━━━━━━━━━━━━",
-                f"👫 {names[0][1]} ❤️ {names[1][1]}",
-                f"{hearts}",
-                f"💞 契合度: {score}% · {level}",
-                f"🏷️ 情侣名: {couple}",
-                "ℹ️ 当日结果固定，明日重新牵线",
-            ]))
+            return self._send_text(
+                event,
+                "\n".join(
+                    [
+                        "💕 CP 配对结果",
+                        "━━━━━━━━━━━━━━━━━━━━━━",
+                        f"👫 {names[0][1]} ❤️ {names[1][1]}",
+                        f"{hearts}",
+                        f"💞 契合度: {score}% · {level}",
+                        f"🏷️ 情侣名: {couple}",
+                        "ℹ️ 当日结果固定，明日重新牵线",
+                    ]
+                ),
+            )
         except Exception as e:
             logger.error(f"【{PLUGIN_NAME}】CP 配对失败: {e}")
-            return self._send_text(event, f"❌ 配对失败: {str(e)}")
+            return self._send_text(event, f"❌ 配对失败: {e!s}")
 
     # ==================== 工具方法 ====================
 
@@ -565,5 +634,14 @@ class GayPlugin(Star):
             today = datetime.now().strftime("%Y-%m-%d")
             recs = list((self._data.get("daily", {}).get(today, {}) or {}).values())
             recs.sort(key=lambda x: -int(x.get("percent", 0)))
-            return {"ok": True, "data": {"date": today, "top": [{"name": r.get("name", ""), "percent": r.get("percent", 0)} for r in recs[:10]]}}
+            return {
+                "ok": True,
+                "data": {
+                    "date": today,
+                    "top": [
+                        {"name": r.get("name", ""), "percent": r.get("percent", 0)}
+                        for r in recs[:10]
+                    ],
+                },
+            }
         return {"ok": False, "error": f"不支持的动作：{action}"}

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """astrbot_plugin_gay 集成测试：每日固定、@ 提取、名字检测、榜单、CP、称号开关。
 
 运行：python -m unittest test_integration -v（不联网，数据目录注入临时目录）
@@ -10,12 +9,11 @@ import sys
 import tempfile
 import unittest
 from datetime import datetime, timedelta
-from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from astrbot.api.message_components import At  # noqa: E402
-from astrbot_plugin_gay.main import GayPlugin  # noqa: E402
+from astrbot.api.message_components import At
+from astrbot_plugin_gay.main import GayPlugin
 
 
 class FakeSession:
@@ -27,8 +25,15 @@ class FakeSession:
 
 
 class FakeEvent:
-    def __init__(self, message_str="", umo="default:GroupMessage:123",
-                 sender_id="u1", sender_name="小明", ats=None, group_id="123"):
+    def __init__(
+        self,
+        message_str="",
+        umo="default:GroupMessage:123",
+        sender_id="u1",
+        sender_name="小明",
+        ats=None,
+        group_id="123",
+    ):
         self.message_str = message_str
         self.session = FakeSession(umo)
         self.unified_msg_origin = umo
@@ -102,7 +107,7 @@ class TestDetectCommand(unittest.TestCase):
     def test_at_and_name_are_different_targets(self):
         p, _ = make_plugin()
         run(p.cmd_gay(FakeEvent("/gay 小红")))
-        r = run(p.cmd_gay(FakeEvent("/gay", ats=[("9999", "小红")])))
+        r = run(p.cmd_gay(FakeEvent("/gay", ats=[("9999", "小红")])))  # noqa: F841
         # @ 的 9999 与名字"小红"是不同目标，且键均带群号前缀
         keys = list(p._data["daily"][today()].keys())
         self.assertTrue(any(k.endswith("name:小红") for k in keys))
@@ -135,20 +140,26 @@ class TestDailyPersistence(unittest.TestCase):
     def test_streak_from_yesterday(self):
         p, _ = make_plugin()
         y = yesterday()
-        p._data["daily"].setdefault(y, {})[f"123|name:老王"] = {
-            "percent": 50, "level": "深藏不露", "comment": "x",
-            "name": "老王", "streak": 4,
+        p._data["daily"].setdefault(y, {})["123|name:老王"] = {
+            "percent": 50,
+            "level": "深藏不露",
+            "comment": "x",
+            "name": "老王",
+            "streak": 4,
         }
         run(p.cmd_gay(FakeEvent("/gay 老王")))
-        rec = p._data["daily"][today()][f"123|name:老王"]
+        rec = p._data["daily"][today()]["123|name:老王"]
         self.assertEqual(rec["streak"], 5)
 
     def test_streak_disabled_config(self):
         p, _ = make_plugin({"streak_titles_enabled": False})
         y = yesterday()
-        p._data["daily"].setdefault(y, {})[f"123|name:老张"] = {
-            "percent": 10, "level": "直男认证", "comment": "x",
-            "name": "老张", "streak": 6,
+        p._data["daily"].setdefault(y, {})["123|name:老张"] = {
+            "percent": 10,
+            "level": "直男认证",
+            "comment": "x",
+            "name": "老张",
+            "streak": 6,
         }
         r = run(p.cmd_gay(FakeEvent("/gay 老张")))
         self.assertNotIn("称号", chain_text(r))
@@ -218,8 +229,8 @@ class TestCpCommand(unittest.TestCase):
         p, _ = make_plugin()
         r1 = run(p.cmd_cp(FakeEvent("/cp 阿明 阿花")))
         r2 = run(p.cmd_cp(FakeEvent("/cp 阿花 阿明")))
-        s1 = [l for l in chain_text(r1).splitlines() if "契合度" in l][0]
-        s2 = [l for l in chain_text(r2).splitlines() if "契合度" in l][0]
+        s1 = [l for l in chain_text(r1).splitlines() if "契合度" in l][0]  # noqa: E741
+        s2 = [l for l in chain_text(r2).splitlines() if "契合度" in l][0]  # noqa: E741
         self.assertEqual(s1, s2)
 
     def test_cp_by_ats(self):
@@ -231,8 +242,8 @@ class TestCpCommand(unittest.TestCase):
         # At 提取的键为 QQ 号：两次相同 At 结果一致
         r2 = run(p.cmd_cp(FakeEvent("/cp", ats=[("111", "小明"), ("222", "大红")])))
         self.assertEqual(
-            [l for l in text.splitlines() if "契合度" in l],
-            [l for l in chain_text(r2).splitlines() if "契合度" in l],
+            [l for l in text.splitlines() if "契合度" in l],  # noqa: E741
+            [l for l in chain_text(r2).splitlines() if "契合度" in l],  # noqa: E741
         )
 
     def test_cp_missing_args(self):
